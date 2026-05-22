@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Story Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:     #1a1207;
+      --parch:   #f5efe0;
+      --gold:    #c9922a;
+      --gold2:   #e8b84b;
+      --rust:    #8b3a1a;
+      --mist:    #d9cdb8;
+      --shadow:  rgba(26,18,7,0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* parchment texture overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(201,146,42,.07) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(139,58,26,.07) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .page { position: relative; z-index: 1; width: 100%; max-width: 820px; }
+
+    /* ── Header ── */
+    header { text-align: center; margin-bottom: 44px; }
+    .header-quill { font-size: 2.8rem; display: block; margin-bottom: 6px; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      color: var(--gold2);
+      letter-spacing: 2px;
+      text-shadow: 0 2px 18px rgba(201,146,42,.4);
+      line-height: 1.15;
+    }
+    header p {
+      color: var(--mist);
+      font-weight: 300;
+      font-size: 1.05rem;
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 18px auto; width: 260px;
+    }
+    .divider span { flex: 1; height: 1px; background: linear-gradient(90deg,transparent,var(--gold),transparent); }
+    .divider em { color: var(--gold); font-style: normal; font-size: 1.1rem; }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--parch);
+      border-radius: 4px;
+      padding: 36px 40px;
+      box-shadow: 0 8px 40px var(--shadow), inset 0 0 60px rgba(201,146,42,.04);
+      border: 1px solid rgba(201,146,42,.25);
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .panel::before {
+      content: '';
+      position: absolute; inset: 6px;
+      border: 1px solid rgba(201,146,42,.12);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .panel-title {
+      font-family: 'Playfair Display', serif;
+      color: var(--rust);
+      font-size: 1.2rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .panel-title::after { content: ''; flex: 1; height: 1px; background: var(--mist); }
+
+    /* ── Form ── */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
+    label { display: block; font-size: .8rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--rust); margin-bottom: 7px; }
+    select {
+      width: 100%;
+      background: #fff8ee;
+      border: 1.5px solid var(--mist);
+      border-radius: 3px;
+      padding: 10px 14px;
+      font-family: 'Lato', sans-serif;
+      font-size: .95rem;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c9922a' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,146,42,.15); }
+
+    /* ── Buttons ── */
+    .btn-row { display: flex; gap: 14px; margin-top: 28px; flex-wrap: wrap; }
+    .btn {
+      padding: 12px 28px;
+      border: none; border-radius: 3px;
+      font-family: 'Lato', sans-serif;
+      font-size: .9rem; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      cursor: pointer; transition: all .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), var(--rust));
+      color: #fff;
+      flex: 1;
+      box-shadow: 0 4px 14px rgba(139,58,26,.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139,58,26,.4); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--rust);
+      border: 1.5px solid var(--mist);
+    }
+    .btn-secondary:hover { background: #fff8ee; border-color: var(--gold); }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+    /* ── Story Output ── */
+    #story-output { display: none; }
+    #story-output.visible { display: block; animation: fadeUp .6s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }
+
+    .story-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
+    }
+    .story-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      color: var(--rust);
+      font-style: italic;
+      line-height: 1.2;
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color: var(--ink);
+      font-size: .72rem; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 2px;
+    }
+
+    /* story sections */
+    .story-section { margin-bottom: 20px; }
+    .section-label {
+      font-size: .72rem; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--gold);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--mist); }
+    .story-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.02rem;
+      color: var(--ink);
+      line-height: 1.85;
+      font-style: italic;
+    }
+    .story-text::first-letter {
+      float: left;
+      font-size: 3.2rem;
+      line-height: .8;
+      margin: 4px 8px 0 0;
+      color: var(--rust);
+      font-weight: 700;
+    }
+
+    /* meta card */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--mist);
+    }
+    .meta-item { }
+    .meta-key { font-size: .7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-bottom: 3px; }
+    .meta-val { font-size: .88rem; color: var(--ink); font-weight: 400; }
+
+    /* loading */
+    #loader { display:none; text-align:center; padding: 30px; color: var(--mist); }
+    #loader.show { display:block; }
+    .ink-drops { display: inline-flex; gap: 6px; }
+    .ink-drops span {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--gold);
+      animation: bounce .8s ease-in-out infinite;
+    }
+    .ink-drops span:nth-child(2) { animation-delay: .15s; }
+    .ink-drops span:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+    footer { text-align: center; color: #5a4e3a; font-size: .8rem; letter-spacing: 1px; margin-top: 10px; }
+
+    @media (max-width: 520px) { .panel { padding: 24px 20px; } }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <header>
+    <span class="header-quill">🪶</span>
+    <h1>Story Generator</h1>
+    <p>Craft unique tales with the turn of a page</p>
+    <div class="divider"><span></span><em>✦</em><span></span></div>
+  </header>
+
+  <!-- Controls -->
+  <div class="panel">
+    <div class="panel-title">Choose Your Tale</div>
+    <div class="grid-3">
+      <div>
+        <label for="genre">Genre</label>
+        <select id="genre">
+          {% for g in genres %}
+          <option value="{{ g }}">{{ g.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="hero_type">Hero Type</label>
+        <select id="hero_type">
+          {% for h in hero_types %}
+          <option value="{{ h }}">{{ h.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="mood">Mood</label>
+        <select id="mood">
+          {% for m in moods %}
+          <option value="{{ m }}">{{ m.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="generate-btn" onclick="generateStory()">✦ Generate Story</button>
+      <button class="btn btn-secondary" onclick="randomStory()">🎲 Surprise Me</button>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="ink-drops"><span></span><span></span><span></span></div>
+    <p style="margin-top:12px; font-size:.85rem; letter-spacing:1px;">Weaving your story…</p>
+  </div>
+
+  <!-- Story Output -->
+  <div class="panel" id="story-output">
+    <div class="story-header">
+      <div class="story-title" id="story-title"></div>
+      <div class="badges" id="story-badges"></div>
+    </div>
+
+    <div class="story-section">
+      <div class="section-label">Opening</div>
+      <p class="story-text" id="story-opening"></p>
+    </div>
+    <div class="story-section">
+      <div class="section-label">Rising Action</div>
+      <p class="story-text" id="story-rising" style="font-size:.96rem;"></p>
+    </div>
+    <div class="story-section">
+      <div class="section-label">Climax</div>
+      <p class="story-text" id="story-climax" style="font-size:.96rem;"></p>
+    </div>
+    <div class="story-section">
+      <div class="section-label">Resolution</div>
+      <p class="story-text" id="story-resolution" style="font-size:.96rem;"></p>
+    </div>
+
+    <div class="meta-grid" id="story-meta"></div>
+  </div>
+
+  <footer>Built with Python · Flask · JSON &nbsp;✦&nbsp; Every story is unique</footer>
+</div>
+
+<script>
+  function showLoader(on) {
+    document.getElementById('loader').classList.toggle('show', on);
+    document.getElementById('generate-btn').disabled = on;
+  }
+
+  function renderStory(story) {
+    document.getElementById('story-title').textContent   = story.title;
+    document.getElementById('story-opening').textContent   = story.opening;
+    document.getElementById('story-rising').textContent    = story.rising_action;
+    document.getElementById('story-climax').textContent    = story.climax;
+    document.getElementById('story-resolution').textContent = story.resolution;
+
+    document.getElementById('story-badges').innerHTML =
+      `<span class="badge">${story.genre}</span>
+       <span class="badge">${story.mood}</span>
+       <span class="badge">${story.hero_type}</span>`;
+
+    const m = story.metadata;
+    document.getElementById('story-meta').innerHTML = `
+      <div class="meta-item"><div class="meta-key">Hero</div><div class="meta-val">${story.hero}</div></div>
+      <div class="meta-item"><div class="meta-key">Trait</div><div class="meta-val">${m.trait}</div></div>
+      <div class="meta-item"><div class="meta-key">Flaw</div><div class="meta-val">${m.flaw}</div></div>
+      <div class="meta-item"><div class="meta-key">Skill</div><div class="meta-val">${m.skill}</div></div>
+    `;
+
+    const out = document.getElementById('story-output');
+    out.classList.remove('visible');
+    void out.offsetWidth;
+    out.classList.add('visible');
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function generateStory() {
+    showLoader(true);
+    document.getElementById('story-output').classList.remove('visible');
+    const payload = {
+      genre:     document.getElementById('genre').value,
+      hero_type: document.getElementById('hero_type').value,
+      mood:      document.getElementById('mood').value
+    };
+    try {
+      const res  = await fetch('/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.success) renderStory(data.story);
+    } catch(e) { alert('Something went wrong. Please try again.'); }
+    finally { showLoader(false); }
+  }
+
+  async function randomStory() {
+    showLoader(true);
+    document.getElementById('story-output').classList.remove('visible');
+    try {
+      const res  = await fetch('/random');
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('genre').value     = data.story.genre.toLowerCase();
+        document.getElementById('hero_type').value = data.story.hero_type.toLowerCase();
+        document.getElementById('mood').value      = data.story.mood.toLowerCase();
+        renderStory(data.story);
+      }
+    } catch(e) { alert('Something went wrong. Please try again.'); }
+    finally { showLoader(false); }
+  }
+</script>
+</body>
+</html>
